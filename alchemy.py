@@ -1,7 +1,13 @@
 from sqlalchemy import create_engine, MetaData, Integer, Float, String, text, Date, Table, Column
-from sqlalchemy import create_engine
 import csv
 from datetime import datetime
+
+def table_is_empty(conn, table):
+    result = conn.execute(
+        text(f"SELECT COUNT(*) FROM {table.name}")
+    )
+    number_of_rows = result.scalar()
+    return number_of_rows == 0
 
 engine = create_engine('sqlite:///database.db')
 
@@ -32,41 +38,41 @@ meta.create_all(engine)
 
 with engine.begin() as conn:
 
-    with open(r"C:\Users\ayuru\Desktop\Py\alchemy\clean_stations.csv") as f:
-        reader = csv.DictReader(f)
+    if table_is_empty(conn, stations):
+        with open(r"C:\Users\ayuru\Desktop\Py\alchemy\clean_stations.csv") as f:
+            reader = csv.DictReader(f)
 
-        for row in reader:
-            conn.execute(
-                stations.insert().values(
-                    station=row["station"],
-                    latitude=float(row["latitude"]),
-                    longitude=float(row["longitude"]),
-                    elevation=float(row["elevation"]),
-                    name=row["name"],
-                    country=row["country"],
-                    state=row["state"]
+            for row in reader:
+                conn.execute(
+                    stations.insert().values(
+                        station=row["station"],
+                        latitude=float(row["latitude"]),
+                        longitude=float(row["longitude"]),
+                        elevation=float(row["elevation"]),
+                        name=row["name"],
+                        country=row["country"],
+                        state=row["state"]
+                    )
                 )
-            )
 
-    with open(r"C:\Users\ayuru\Desktop\Py\alchemy\clean_measure.csv") as f:
-        reader = csv.DictReader(f)
+    if table_is_empty(conn, measurements):
+        with open(r"C:\Users\ayuru\Desktop\Py\alchemy\clean_measure.csv") as f:
+            reader = csv.DictReader(f)
 
-        for row in reader:
-            date = datetime.strptime(
-                row["date"],
-                "%Y-%m-%d"
-            ).date()
+            for row in reader:
+                date = datetime.strptime(
+                    row["date"],
+                    "%Y-%m-%d"
+                ).date()
 
-            conn.execute(
-                measurements.insert().values(
-                    station=row["station"],
-                    date=date,
-                    precip=float(row["precip"]),
-                    tobs=float(row["tobs"])
+                conn.execute(
+                    measurements.insert().values(
+                        station=row["station"],
+                        date=date,
+                        precip=float(row["precip"]),
+                        tobs=float(row["tobs"])
+                    )
                 )
-            )
-
-
 def get_first_stations(conn):
     result = conn.execute(
         text("SELECT * FROM stations LIMIT 5")
